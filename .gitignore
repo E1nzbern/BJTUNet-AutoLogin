@@ -1,1 +1,6 @@
 .vscode/*
+.env
+logs/
+autologin.log*
+__pycache__/
+crontab.backup

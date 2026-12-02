@@ -1,0 +1,34 @@
+services:
+  autologin:
+    build:
+      context: .
+      args:
+        # 复用本机已有镜像（外网镜像站拉取受限）；网络好时可改成 docker.io/library/python:3.11-slim
+        BASE_IMAGE: ${BASE_IMAGE:-selenium/standalone-chromium:latest}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+    image: autologin:latest
+    container_name: autologin
+    restart: unless-stopped
+    # Chromium 需要较大的 /dev/shm，否则容易崩
+    shm_size: 2g
+    environment:
+      - TZ=Asia/Shanghai
+      - USERNAME=${AUTOLOGIN_USER}
+      - PASSWORD=${AUTOLOGIN_PASSWORD}
+      - DRIVER_ADDR=127.0.0.1:4444
+      - INTERVAL=${AUTOLOGIN_INTERVAL:-7200}
+      - LOGLEVEL=${AUTOLOGIN_LOGLEVEL:-INFO}
+      # 浏览器参数
+      - SE_NODE_MAX_SESSIONS=1
+      - SE_NODE_SESSION_TIMEOUT=300
+      - SE_START_VNC=false
+      - SE_JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0
+    volumes:
+      - ./logs:/app/logs
+      - ./autologin.py:/app/autologin.py:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4444/status >/dev/null || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
